@@ -43,6 +43,23 @@ public sealed class Orch8Client : IDisposable
     public Task<T?> SendAsync<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default)
         => Transport.SendAsync<T>(method, path, body, cancellationToken);
 
+    /// <summary>Lists worker tasks without claiming them. Older engines return a bare array.</summary>
+    public async Task<(List<WorkerTask> Items, bool HasMore)> ListWorkerTasksAsync(
+        IEnumerable<KeyValuePair<string, string?>>? query = null, CancellationToken cancellationToken = default)
+    {
+        var path = "/workers/tasks" + (query is null ? "" : Orch8Transport.Query(query));
+        var body = await Transport.SendAsync<JsonElement>(HttpMethod.Get, path, null, cancellationToken).ConfigureAwait(false);
+        var items = body;
+        var hasMore = false;
+        if (body.ValueKind == JsonValueKind.Object && body.TryGetProperty("items", out items)
+            && body.TryGetProperty("has_more", out var more) && more.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            hasMore = more.GetBoolean();
+        else if (body.ValueKind != JsonValueKind.Array)
+            throw new Orch8Exception("invalid worker task page");
+        if (items.ValueKind != JsonValueKind.Array) throw new Orch8Exception("expected worker task array");
+        return (items.Deserialize<List<WorkerTask>>(Orch8Json.Options)!, hasMore);
+    }
+
     /// <inheritdoc />
     public void Dispose() => Transport.Dispose();
 

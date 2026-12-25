@@ -248,3 +248,9 @@ docker run --rm -v "$PWD":/src:ro mcr.microsoft.com/dotnet/sdk:8.0 bash -c \
 ## License
 
 MIT
+
+## Worker task listings
+
+Use `await client.ListWorkerTasksAsync(new Dictionary<string, string?> { ["limit"] = "50" })` to inspect tasks without claiming them.
+On engine 0.8.1, advance `offset` by the number of returned tasks while
+`HasMore` is true. Older engines return arrays without a continuation flag.

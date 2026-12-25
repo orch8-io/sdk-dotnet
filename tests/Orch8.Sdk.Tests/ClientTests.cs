@@ -51,6 +51,18 @@ public class ClientTests
         Assert.Equal("/api/v1/jobs/a%2Fb%20c", fake.Requests.Single().RawPath);
     }
 
+    [Theory]
+    [InlineData("[{\"id\":\"t1\"}]", false)]
+    [InlineData("{\"items\":[{\"id\":\"t1\"}],\"has_more\":true}", true)]
+    public async Task WorkerTaskPages(string json, bool hasMore)
+    {
+        var (client, fake) = Create(_ => FakeHttp.Json(200, json));
+        var page = await client.ListWorkerTasksAsync(new Dictionary<string, string?> { ["limit"] = "1" });
+        Assert.Equal("t1", Assert.Single(page.Items).Id);
+        Assert.Equal(hasMore, page.HasMore);
+        Assert.Equal("/api/v1/workers/tasks?limit=1", fake.Requests.Single().PathAndQuery);
+    }
+
     [Fact]
     public async Task ListQueriesCarryParamsAndExtras()
     {
